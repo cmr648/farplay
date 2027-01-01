@@ -1,0 +1,31 @@
+# Every push to main becomes a release that installed copies of Farplay can update to.
+name: Release
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - run: go vet . && go test .
+      - name: Build and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: 0.3.${{ github.run_number }}
+        run: |
+          CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$VERSION -X main.updateRepo=$GITHUB_REPOSITORY" -o farplay.exe .
+          test "$(./farplay.exe -version)" = "$VERSION"
+          gh release create "v$VERSION" farplay.exe --target "$GITHUB_SHA" --title "Farplay $VERSION" --generate-notes

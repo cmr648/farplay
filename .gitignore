@@ -1,0 +1,4 @@
+*.exe
+farplay.json
+farplay.json.tmp
+testdata/
