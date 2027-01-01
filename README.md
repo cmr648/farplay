@@ -34,12 +34,12 @@ Don't forward ports on your router. Use Tailscale, which makes a private encrypt
 1. Install Tailscale on the PC and the Thor, and sign in to the same account on both.
 2. On the PC, run once: `tailscale serve --bg 8787`
 3. On the Thor, open the `https://...ts.net` address it prints, in Chrome.
-4. Log in with the code from the Farplay window. Chrome menu > Add to Home screen gives you an icon.
+4. Log in with the code from the Farplay window. In Chrome's menu choose **Add to Home screen**, then **Install**. The Farplay icon then opens full screen and goes straight into the game.
 
 Use the https address: browsers can block controllers and keep-awake on plain http.
 
 ## 4. The bottom screen
-Open the same address with `/deck` on the end on the bottom screen. It has Home, Capture, picture quality and live lag numbers. If Chrome won't run on both screens at once, use a second browser for the deck. Your physical buttons are sent from whichever screen has focus.
+Open the same address with `/deck` on the end on the bottom screen. You can install it the same way; it gets its own "Farplay Deck" icon. It has Home, Capture, picture quality and live lag numbers. If Chrome won't run on both screens at once, use a second browser for the deck. Your physical buttons are sent from whichever screen has focus.
 
 ## Updates
 - **PC:** when a new version is out, an Update button appears on the setup page and on the Thor before you press Play. Farplay downloads it, checks it, swaps itself and restarts in a few seconds. Tick "Install updates automatically" on the setup page to skip the button.

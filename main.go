@@ -172,7 +172,14 @@ func (a *App) routes() http.Handler {
 	files := http.FileServerFS(web)
 	page := func(w http.ResponseWriter, r *http.Request) { http.ServeFileFS(w, r, web, "index.html") }
 	mux.HandleFunc("GET /{$}", page)
-	mux.HandleFunc("GET /deck", page)
+	// The deck installs as its own app, and browsers read the manifest link before scripts run.
+	index, _ := fs.ReadFile(web, "index.html")
+	deck := bytes.ReplaceAll(index, []byte("/manifest.webmanifest"), []byte("/deck.webmanifest"))
+	deck = bytes.ReplaceAll(deck, []byte("<title>Farplay</title>"), []byte("<title>Farplay Deck</title>"))
+	mux.HandleFunc("GET /deck", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write(deck)
+	})
 	mux.HandleFunc("GET /setup", page)
 	mux.Handle("GET /", files)
 	mux.HandleFunc("POST /api/login", a.login)

@@ -2,6 +2,9 @@ import {Input, ACTIONS, LABEL, defaultProfile, bindName, pressed, translate} fro
 
 const app = document.getElementById('app');
 const role = location.pathname === '/deck' ? 'deck' : location.pathname === '/setup' ? 'setup' : 'play';
+// True when opened from the Home screen icon rather than a browser tab.
+const installed = ['fullscreen', 'standalone'].some(m => matchMedia(`(display-mode: ${m})`).matches);
+const session = {get: k => { try { return sessionStorage[k]; } catch { } }, set: (k, v) => { try { sessionStorage[k] = v; } catch { } }};
 const PRESETS = [['Best',1080,20],['Good',1080,10],['Mobile',720,5],['Weak',540,2]];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -156,9 +159,11 @@ function playScreen() {
   app.replaceChildren(stage);
   let link, sheet, lock, state = {};
   const begin = async () => {
+    session.set('stopped', '');
     document.documentElement.requestFullscreen?.({navigationUI: 'hide'}).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
     navigator.wakeLock?.request('screen').then(l => lock = l).catch(() => {});
     audio.play().catch(() => {});
+    addEventListener('pointerdown', () => { if (audio.paused) audio.play().catch(() => {}); });
     link = new Link('play', {video, audio, onstate(s, why) {
       if (s === 'connected') note.replaceChildren(el('p', {class: 'dim'}, 'Connected. Waiting for the first picture…'));
       else { note.hidden = false; note.replaceChildren(el('h2', {}, s === 'retry' ? 'Reconnecting' : 'Connecting'), el('p', {class: 'dim'}, why || '')); }
@@ -182,7 +187,7 @@ function playScreen() {
     const q = el('div', {class: 'stack'}), pr = el('div', {class: 'stack'});
     sheet.append(el('h2', {}, 'Picture'), q, el('h2', {}, 'Controls'), pr,
       el('button', {'aria-pressed': showMeter, onclick: e => { showMeter = !showMeter; e.target.setAttribute('aria-pressed', showMeter); try { localStorage.meter = showMeter ? '1' : '0'; } catch {} }}, 'Show lag meter'),
-      el('button', {onclick: () => { link?.close(); document.exitFullscreen?.().catch(() => {}); location.reload(); }}, 'Disconnect'));
+      el('button', {onclick: () => { session.set('stopped', '1'); link?.close(); document.exitFullscreen?.().catch(() => {}); location.reload(); }}, 'Disconnect'));
     pr.append(profilePicker(), el('button', {onclick: () => remapScreen(() => { overlay.remove(); closeSheet(); })}, 'Remap buttons'));
     try { q.append(presetPicker((await api('state')).settings)); } catch (e) { say(e); }
   };
@@ -190,7 +195,7 @@ function playScreen() {
   const remapScreen = done => { overlay = el('div', {id: 'stage'}); overlay.style.overflow = 'auto'; overlay.style.background = 'var(--bg)'; stage.append(overlay); overlay.append(remap(done)); };
   video.addEventListener('click', () => sheet ? closeSheet() : openSheet());
   const news = el('div');
-  api('state').then(s => { checkVersion(s.version); const b = updateBox(s.update); if (b) news.replaceChildren(b); }).catch(() => {});
+  api('state').then(s => { checkVersion(s.version); const b = updateBox(s.update); if (b) news.replaceChildren(b); else if (installed && !link && !session.get('stopped')) begin(); }).catch(() => {});
   note.replaceChildren(...[el('h1', {}, 'Ready when you are'),
     el('button', {class: 'main', onclick: begin}, 'Play'),
     el('p', {class: 'dim'}, 'Tap the picture any time to open the menu.'),
