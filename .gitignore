@@ -2,3 +2,6 @@
 farplay.json
 farplay.json.tmp
 testdata/
+e2e/sim
+e2e/sim_pa
+__pycache__/
